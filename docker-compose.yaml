@@ -1,0 +1,255 @@
+services:
+  config-server:
+    build: ./config-server
+    container_name: config-server
+    environment:
+      - CONFIG_USERNAME=${CONFIG_USERNAME}
+      - CONFIG_TOKEN=${CONFIG_TOKEN}
+    ports:
+      - 8888:8888
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:8888/actuator/health" ]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+
+  eureka-server:
+    build: ./eureka
+    container_name: eureka-server
+    ports:
+      - 8761:8761
+    depends_on:
+      config-server:
+        condition: service_healthy
+    environment:
+      - CONFIG_SERVER_URI=${CONFIG_SERVER_URI:-http://config-server:8888}
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:8761/actuator/health" ]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+
+  user-service-db:
+    image: postgres:17
+    container_name: user-service-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres_pass
+      POSTGRES_DB: user_service
+    ports:
+      - 5433:5432
+    volumes:
+      - user_service_data:/var/lib/postgresql/data
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U postgres" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+  user-service:
+    build: ./user-service
+    container_name: user-service
+    environment:
+      - CONFIG_SERVER_URI=${CONFIG_SERVER_URI:-http://config-server:8888}
+    ports: []
+    depends_on:
+      user-service-db:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+
+  spacecraft-service-db:
+    image: postgres:17
+    container_name: spacecraft-service-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres_pass
+      POSTGRES_DB: spacecraft_service
+    ports:
+      - 5434:5432
+    volumes:
+      - spacecraft_service_data:/var/lib/postgresql/data
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U postgres" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+  spacecraft-service:
+    build: ./spacecraft-service
+    container_name: spacecraft-service
+    environment:
+      - CONFIG_SERVER_URI=${CONFIG_SERVER_URI:-http://config-server:8888}
+    ports: []
+    depends_on:
+      spacecraft-service-db:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+
+  cargo-service-db:
+    image: postgres:17
+    container_name: cargo-service-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres_pass
+      POSTGRES_DB: cargo_service
+    ports:
+      - 5435:5432
+    volumes:
+      - cargo_service_data:/var/lib/postgresql/data
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U postgres" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+  cargo-service:
+    build: ./cargo-service
+    container_name: cargo-service
+    environment:
+      - CONFIG_SERVER_URI=${CONFIG_SERVER_URI:-http://config-server:8888}
+    ports: []
+    depends_on:
+      cargo-service-db:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+
+  mission-service-db:
+    image: postgres:17
+    container_name: mission-service-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres_pass
+      POSTGRES_DB: mission_service
+    ports:
+      - 5436:5432
+    volumes:
+      - mission_service_data:/var/lib/postgresql/data
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U postgres" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+  mission-service:
+    build: ./mission-service
+    container_name: mission-service
+    environment:
+      - CONFIG_SERVER_URI=${CONFIG_SERVER_URI:-http://config-server:8888}
+    ports: []
+    depends_on:
+      mission-service-db:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+
+  maintenance-service-db:
+    image: postgres:17
+    container_name: maintenance-service-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres_pass
+      POSTGRES_DB: maintenance_service
+    ports:
+      - 5437:5432
+    volumes:
+      - maintenance_service_data:/var/lib/postgresql/data
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U postgres" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  maintenance-service:
+    build: ./maintenance-service
+    container_name: maintenance-service
+    environment:
+      - CONFIG_SERVER_URI=${CONFIG_SERVER_URI:-http://config-server:8888}
+    ports: []
+    depends_on:
+      maintenance-service-db:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+
+  inventory-service-db:
+    image: postgres:17
+    container_name: inventory-service-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres_pass
+      POSTGRES_DB: inventory_service
+    ports:
+      - 5438:5432
+    volumes:
+      - inventory_service_data:/var/lib/postgresql/data
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U postgres" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+  inventory-service:
+    build: ./inventory-service
+    container_name: inventory-service
+    environment:
+      - CONFIG_SERVER_URI=${CONFIG_SERVER_URI:-http://config-server:8888}
+    ports: []
+    depends_on:
+      inventory-service-db:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+
+  api-gateway:
+    build: ./api-gateway
+    container_name: api-gateway
+    ports:
+      - 8080:8080
+    depends_on:
+      - user-service
+      - spacecraft-service
+      - cargo-service
+      - mission-service
+      - maintenance-service
+      - inventory-service
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:8080/actuator/health" ]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+
+volumes:
+  user_service_data:
+  spacecraft_service_data:
+  cargo_service_data:
+  mission_service_data:
+  maintenance_service_data:
+  inventory_service_data:
