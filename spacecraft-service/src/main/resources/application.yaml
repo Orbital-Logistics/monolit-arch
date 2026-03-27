@@ -1,0 +1,28 @@
+server:
+  port: 0
+
+spring:
+  application:
+    name: spacecraft-service
+  config:
+    import: optional:configserver:${CONFIG_SERVER_URI:http://config-server:8888}
+  cloud:
+    config:
+      fail-fast: false
+      allow-override: true
+
+resilience4j:
+  circuitbreaker:
+    enabled: true
+    instances:
+      cargoService:
+        registerHealthIndicator: true
+        slidingWindowType: COUNT_BASED
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 5
+        waitDurationInOpenState: 10s
+        permittedNumberOfCallsInHalfOpenState: 3
+        failureRateThreshold: 50
+        slowCallRateThreshold: 100
+        slowCallDurationThreshold: 2s
+
